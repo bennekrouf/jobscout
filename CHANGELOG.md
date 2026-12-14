@@ -3,6 +3,15 @@
 What changed in each version of JobScout, for the people using it. Also
 published at <https://mayorana.ch/en/apps/jobscout/releases>.
 
+## [Unreleased]
+
+### Changed
+
+- The MCP window now adds JobScout to Cursor and Hermes too, beside ChatGPT
+  (through Codex), Claude and Claude Code, and says why Grok Bot can't reach
+  it: Grok Bot runs on a computer of its own in the cloud. VS Code is no
+  longer listed.
+
 ## [0.1.56] - 2026-11-25
 
 ### Added
