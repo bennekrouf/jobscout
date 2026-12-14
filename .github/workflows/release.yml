@@ -647,22 +647,43 @@ jobs:
           MAC="$APP-macos.dmg"
           WIN="$APP-setup.exe"
           LINUX="$APP-linux-x86_64.tar.gz"
-          sha() { [ -f "release/$1" ] && sha256sum "release/$1" | awk '{print $1}' || echo ""; }
-          url() { [ -f "release/$1" ] && echo "$BASE/$1" || echo ""; }
-          cat > release/latest.json <<EOF
-          {
-            "name": "$APP",
-            "version": "$VER",
-            "tag": "$TAG",
-            "released_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-            "platforms": {
-              "macos":   { "dmg":        { "url": "$(url "$MAC")",   "sha256": "$(sha "$MAC")" } },
-              "windows": { "exe_or_msi": { "url": "$(url "$WIN")",   "sha256": "$(sha "$WIN")" } },
-              "linux":   { "tarball":    { "url": "$(url "$LINUX")", "sha256": "$(sha "$LINUX")" } }
-            }
+          # A platform is listed only when its build is really here. Listing
+          # one that is not publishes an entry the app cannot use: a digest of
+          # "" reads as "no digest", so the update banner drops its
+          # "Install & restart" button back to a plain "Download" — pointing at
+          # a file that was never uploaded. That is what shipped the day the
+          # macOS job was cancelled and this step wrote its entry anyway.
+          platforms='{}'
+          add() { # add <os> <format> <file>
+            if [ -n "$3" ] && [ -f "release/$3" ]; then
+              platforms=$(jq -n \
+                --argjson p "$platforms" \
+                --arg os "$1" --arg fmt "$2" \
+                --arg url "$BASE/$3" \
+                --arg sha "$(sha256sum "release/$3" | awk '{print $1}')" \
+                '$p + {($os): {($fmt): {url: $url, sha256: $sha}}}')
+            else
+              echo "::warning::No $1 build in this run — leaving it out of latest.json."
+              MISSING="${MISSING:-} $1"
+            fi
           }
-          EOF
+          add macos   dmg         "$MAC"
+          add windows exe_or_msi  "$WIN"
+          add linux   tarball     "$LINUX"
+
+          jq -n \
+            --arg name "$APP" \
+            --arg version "$VER" --arg tag "$TAG" \
+            --arg released_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --argjson platforms "$platforms" \
+            '{name: $name, version: $version, tag: $tag,
+              released_at: $released_at, platforms: $platforms}' \
+            > release/latest.json
           cat release/latest.json
+
+          if [ -n "${MISSING:-}" ]; then
+            echo "::warning::Released without:${MISSING}. Re-run those build jobs and re-run this one to publish them."
+          fi
 
       # CHANGELOG.md is the only place a release note is written. latest/ is
       # synced with --delete, so a generation failure must still leave a feed
