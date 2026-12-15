@@ -600,6 +600,16 @@ impl Settings {
     }
 }
 
+/// The Python command to start with. Windows has no `python3`: the name is only
+/// the Microsoft Store's stub, which exits at once without running anything.
+pub const fn default_python() -> &'static str {
+    if cfg!(windows) {
+        "python"
+    } else {
+        "python3"
+    }
+}
+
 pub const OLLAMA_URL: &str = "http://localhost:11434/v1";
 
 impl Default for Settings {
@@ -607,7 +617,7 @@ impl Default for Settings {
         Self {
             backend: Backend::Http,
             delay_ms: 2500,
-            python: "python3".into(),
+            python: default_python().into(),
             headed: false,
             llm_base_url: licence::LLM_BASE_URL.into(),
             llm_model: llm::DEFAULT_REGION.id.into(),

@@ -82,7 +82,7 @@ async fn start(settings: &Settings) -> Result<Helper, FetchError> {
         .map(Stdio::from)
         .unwrap_or_else(|_| Stdio::null());
 
-    let mut cmd = Command::new(&settings.python);
+    let mut cmd = Command::new(python_command(&settings.python));
     cmd.no_window();
     cmd.arg("-I").arg(&script);
     if settings.headed {
@@ -94,7 +94,12 @@ async fn start(settings: &Settings) -> Result<Helper, FetchError> {
         .stderr(log)
         .kill_on_drop(true)
         .spawn()
-        .map_err(|e| FetchError::Browser(format!("could not run {}: {e}", settings.python)))?;
+        .map_err(|e| {
+            FetchError::Browser(format!(
+                "could not run {}: {e}",
+                python_command(&settings.python)
+            ))
+        })?;
 
     let unread = || FetchError::Browser("Camoufox's input or output could not be opened".into());
     let stdin = child.stdin.take().ok_or_else(unread)?;
@@ -116,6 +121,16 @@ async fn start(settings: &Settings) -> Result<Helper, FetchError> {
         _ => Err(FetchError::Browser(format!(
             "unexpected helper reply — {INSTALL_HINT}"
         ))),
+    }
+}
+
+/// Settings saved before Windows had its own default still say `python3`,
+/// which there is the Microsoft Store's stub, not a Python.
+fn python_command(configured: &str) -> &str {
+    if cfg!(windows) && configured == "python3" {
+        "python"
+    } else {
+        configured
     }
 }
 

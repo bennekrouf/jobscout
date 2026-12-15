@@ -3,6 +3,16 @@
 What changed in each version of JobScout, for the people using it. Also
 published at <https://mayorana.ch/en/apps/jobscout/releases>.
 
+## [Unreleased]
+
+### Fixed
+
+- On Windows, a search through the Camoufox backend no longer fails with
+  "helper exited" when Python was installed the usual way. JobScout now starts
+  `python`, the command you installed Camoufox with, instead of `python3`,
+  which on Windows is only a shortcut to the Microsoft Store. Settings saved
+  with `python3` are fixed too.
+
 ## [0.1.58] - 2026-12-14
 
 ### Changed
