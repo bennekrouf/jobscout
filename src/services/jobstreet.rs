@@ -238,7 +238,8 @@ mod tests {
         let settings = crate::model::Settings {
             delay_ms: 1500,
             backend: crate::model::Backend::Camoufox,
-            python: std::env::var("CAMOUFOX_PYTHON").unwrap_or_else(|_| "python3".into()),
+            python: std::env::var("CAMOUFOX_PYTHON")
+                .unwrap_or_else(|_| crate::model::default_python().into()),
             ..Default::default()
         };
         let p = SearchParams {
