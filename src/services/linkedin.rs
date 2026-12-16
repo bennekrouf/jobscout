@@ -130,10 +130,15 @@ pub fn parse_detail(html: &str) -> Option<JobDetail> {
     let item = sel(".description__job-criteria-item");
     let head = sel(".description__job-criteria-subheader");
     let value = sel(".description__job-criteria-text");
-    let criteria = doc
+    let mut criteria: Vec<(String, String)> = doc
         .select(&item)
         .filter_map(|li| Some((first_text(li, &head)?, first_text(li, &value)?)))
         .collect();
+    if doc.select(&sel(".closed-job")).next().is_some()
+        || super::text::says_expired(&doc.root_element().text().collect::<String>())
+    {
+        criteria.push((super::text::EXPIRED.0.into(), super::text::EXPIRED.1.into()));
+    }
 
     let root = doc.root_element();
     Some(JobDetail {
@@ -246,5 +251,22 @@ mod tests {
             jobs[0],
             &detail.description[..400.min(detail.description.len())]
         );
+    }
+
+    #[test]
+    fn closed_job_is_marked_expired() {
+        let page = |banner: &str| {
+            format!(
+                r#"<html><body>{banner}<div class="show-more-less-html__markup">
+                <p>Build things</p></div></body></html>"#
+            )
+        };
+        let open = parse_detail(&page("")).unwrap();
+        assert!(!super::super::text::is_expired(&open));
+        let closed = parse_detail(&page(
+            r#"<figure class="closed-job"><figcaption>No longer accepting applications</figcaption></figure>"#,
+        ))
+        .unwrap();
+        assert!(super::super::text::is_expired(&closed));
     }
 }

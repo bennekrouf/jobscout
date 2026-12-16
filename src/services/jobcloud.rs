@@ -74,6 +74,9 @@ pub fn parse_detail(html: &str) -> Option<JobDetail> {
     push("Industry", str_of(&posting["industry"]));
     push("Category", str_of(&posting["occupationalCategory"]["name"]));
     push("Salary", salary(&posting["baseSalary"]));
+    if super::text::says_expired(html) {
+        criteria.push((super::text::EXPIRED.0.into(), super::text::EXPIRED.1.into()));
+    }
 
     Some(JobDetail {
         description,
@@ -271,5 +274,22 @@ mod tests {
                 d.criteria
             );
         }
+    }
+
+    #[test]
+    fn expired_ad_is_marked() {
+        let page = |banner: &str| {
+            format!(
+                r#"<html><body>{banner}<script type="application/ld+json">
+                {{"@type":"JobPosting","title":"Dev","description":"<p>Build things</p>"}}
+                </script></body></html>"#
+            )
+        };
+        assert!(!super::super::text::is_expired(
+            &parse_detail(&page("")).unwrap()
+        ));
+        assert!(super::super::text::is_expired(
+            &parse_detail(&page("<h1>Job ad expired</h1>")).unwrap()
+        ));
     }
 }

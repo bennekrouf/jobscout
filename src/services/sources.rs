@@ -9,7 +9,9 @@ use super::{
     arbeitsagentur, bayt, francetravail, jobbank, jobcloud, jobstreet, linkedin, mcf, reed,
     stepstone,
 };
-use crate::model::{Backend, Country, Job, JobDetail, Posted, SearchParams, Settings, Source};
+use crate::model::{
+    Backend, Country, Job, JobDetail, Posted, SearchParams, Settings, Source, Status,
+};
 
 /// JobStreet and Bayt answer plain HTTP with a Cloudflare challenge,
 /// IrishJobs and stepstone.at with a 403, and StepStone (stepstone.de and .be)
@@ -324,9 +326,73 @@ pub async fn fetch_job_detail(
 pub fn record_detail(job: &mut Job, detail: Option<JobDetail>) {
     match detail {
         Some(d) => {
+            // An expired ad is of no use: hide it, unless it was kept or
+            // applied to.
+            if job.status == Status::New && super::text::is_expired(&d) {
+                job.status = Status::Hidden;
+            }
             job.detail = Some(d);
             job.detail_failed_at = None;
         }
         None => job.detail_failed_at = Some(Utc::now()),
+    }
+}
+
+#[cfg(test)]
+mod expired_tests {
+    use super::*;
+
+    fn job(status: Status) -> Job {
+        Job {
+            id: "1".into(),
+            source: Source::LinkedIn,
+            title: "t".into(),
+            company: "c".into(),
+            location: "l".into(),
+            url: "u".into(),
+            posted: None,
+            salary: None,
+            found_at: Utc::now(),
+            query: String::new(),
+            status,
+            detail: None,
+            detail_failed_at: None,
+            score: None,
+            notified: false,
+        }
+    }
+
+    fn detail(expired: bool) -> JobDetail {
+        JobDetail {
+            description: "d".into(),
+            criteria: if expired {
+                vec![(
+                    super::super::text::EXPIRED.0.into(),
+                    super::super::text::EXPIRED.1.into(),
+                )]
+            } else {
+                vec![]
+            },
+            applicants: None,
+            posted_ago: None,
+            fetched_at: Utc::now(),
+        }
+    }
+
+    #[test]
+    fn expired_detail_hides_only_new_jobs() {
+        let mut j = job(Status::New);
+        record_detail(&mut j, Some(detail(true)));
+        assert_eq!(j.status, Status::Hidden);
+
+        for kept in [Status::Saved, Status::Applied] {
+            let mut j = job(kept);
+            record_detail(&mut j, Some(detail(true)));
+            assert_eq!(j.status, kept);
+        }
+
+        let mut j = job(Status::New);
+        record_detail(&mut j, Some(detail(false)));
+        assert_eq!(j.status, Status::New);
     }
 }

@@ -81,3 +81,41 @@ fn walk(el: ElementRef, out: &mut String) {
         out.push_str("\n\n");
     }
 }
+
+/// The criterion a source adds to a posting it found expired or closed.
+pub const EXPIRED: (&str, &str) = ("Status", "Expired");
+
+/// Whether a page says its ad is over: "Job ad expired" and the like, in
+/// the languages of the boards.
+pub fn says_expired(page: &str) -> bool {
+    let page = page.to_lowercase();
+    [
+        "job ad expired",
+        "no longer accepting applications",
+        "annonce expirée",
+        "annonce n'est plus disponible",
+        "stelleninserat abgelaufen",
+        "inserat ist abgelaufen",
+    ]
+    .iter()
+    .any(|p| page.contains(p))
+}
+
+pub fn is_expired(d: &crate::model::JobDetail) -> bool {
+    d.criteria
+        .iter()
+        .any(|(k, v)| (k.as_str(), v.as_str()) == EXPIRED)
+}
+
+#[cfg(test)]
+mod expired_tests {
+    use super::*;
+
+    #[test]
+    fn spots_expired_wording() {
+        assert!(says_expired("<p>Job ad expired</p>"));
+        assert!(says_expired("No longer accepting applications"));
+        assert!(says_expired("Cette annonce expirée"));
+        assert!(!says_expired("Senior Rust developer, apply now"));
+    }
+}

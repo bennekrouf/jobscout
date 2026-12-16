@@ -3,6 +3,15 @@
 What changed in each version of JobScout, for the people using it. Also
 published at <https://mayorana.ch/en/apps/jobscout/releases>.
 
+## [Unreleased]
+
+### Fixed
+
+- Jobs from jobup.ch and LinkedIn whose ad has expired or is closed to new
+  applications ("Job ad expired", "No longer accepting applications") are now
+  hidden once JobScout reads them, so they no longer clutter your list or get
+  scored. Jobs you saved or applied to stay where they are.
+
 ## [0.1.59] - 2026-12-15
 
 ### Fixed
