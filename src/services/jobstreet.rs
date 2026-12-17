@@ -87,7 +87,7 @@ pub fn parse_detail(html: &str) -> Option<JobDetail> {
     push("Salary", str_of(&job["salary"]["label"]));
     push("Advertiser", str_of(&job["advertiser"]["name"]));
     if job["isExpired"].as_bool() == Some(true) {
-        push("Status", Some("Expired".into()));
+        push(super::text::EXPIRED.0, Some(super::text::EXPIRED.1.into()));
     }
 
     Some(JobDetail {
